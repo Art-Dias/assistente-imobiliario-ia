@@ -12,3 +12,6 @@ fastembed>=0.5
 # voyageai>=0.3   # opcional: só se usar EMBEDDINGS_PROVIDER=voyage
 # Etapa 3: agente
 langgraph>=1.0
+# Etapa 4: MCP
+mcp>=2.0
+anyio>=4.0

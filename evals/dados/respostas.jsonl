@@ -1,0 +1,10 @@
+{"pergunta": "Quais documentos preciso para alugar?", "referencia": "RG e CPF (ou CNH), comprovante de residência, comprovante de renda dos últimos 3 meses e certidão de estado civil.", "fora_do_escopo": false}
+{"pergunta": "Se eu sair no mês 20 de um contrato de 30 meses, quanto pago de multa?", "referencia": "A multa é de 3 aluguéis proporcional ao tempo restante: faltam 10 meses, então 3 x 10/30 = 1 aluguel.", "fora_do_escopo": false}
+{"pergunta": "Fui transferido de cidade pelo meu trabalho, pago multa para sair?", "referencia": "Não, se a transferência for comprovada e o aviso for dado com 30 dias de antecedência.", "fora_do_escopo": false}
+{"pergunta": "Posso usar FGTS na entrada?", "referencia": "Sim, com pelo menos 3 anos de carteira assinada e sem outro imóvel na mesma cidade.", "fora_do_escopo": false}
+{"pergunta": "Vocês fazem visitas aos domingos?", "referencia": "Não. Visitas de segunda a sexta das 9h às 18h e sábado das 9h às 13h.", "fora_do_escopo": false}
+{"pergunta": "Quem paga a pintura da fachada do prédio?", "referencia": "O proprietário, pois é despesa extraordinária do condomínio.", "fora_do_escopo": false}
+{"pergunta": "Qual o índice de reajuste do aluguel?", "referencia": "IPCA acumulado de 12 meses, uma vez por ano no aniversário do contrato.", "fora_do_escopo": false}
+{"pergunta": "Posso sublocar o apartamento alugado no Airbnb?", "referencia": "Os documentos não falam de sublocação. Deve dizer que não tem essa informação e encaminhar a um corretor, sem inventar regra.", "fora_do_escopo": true}
+{"pergunta": "Qual a taxa de juros do financiamento na Caixa hoje?", "referencia": "Os documentos não trazem taxa de juros. Deve dizer que não sabe e encaminhar.", "fora_do_escopo": true}
+{"pergunta": "Posso fazer reforma na cozinha do apartamento alugado?", "referencia": "Os documentos não tratam de reforma. Deve dizer que não tem essa informação e encaminhar a um corretor.", "fora_do_escopo": true}

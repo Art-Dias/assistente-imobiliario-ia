@@ -1,8 +1,11 @@
 """API. Rode com:  uvicorn app.main:app --reload   e abra http://localhost:8000/docs"""
+import json
 import logging
+import time
+import uuid
 from functools import lru_cache
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 
 from .agente import conversar, criar_agente
 from .config import get_settings
@@ -16,22 +19,47 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 
 app = FastAPI(
     title="Assistente de IA para Imobiliária",
-    version="0.3.0",
+    version="0.5.0",
     description="Projeto de portfólio com dados fictícios: Claude, RAG com pgvector, agente LangGraph e MCP.",
 )
 
 
+log_http = logging.getLogger("http")
+
+
+@app.middleware("http")
+async def log_requisicoes(request: Request, call_next):
+    """Log estruturado (JSON) de cada requisição, com um id para rastrear o caminho dela nos logs."""
+    request_id = request.headers.get("x-request-id") or uuid.uuid4().hex[:12]
+    inicio = time.perf_counter()
+    resposta = await call_next(request)
+    resposta.headers["x-request-id"] = request_id
+    log_http.info(json.dumps({
+        "request_id": request_id,
+        "metodo": request.method,
+        "rota": request.url.path,
+        "status": resposta.status_code,
+        "duracao_ms": round((time.perf_counter() - inicio) * 1000, 1),
+    }))
+    return resposta
+
+
 # ---------- dependências (nos testes, cada uma é trocada por uma versão falsa) ----------
+
+def get_repo() -> Repositorio:
+    return Repositorio(get_settings().database_url)
+
 
 def get_claude() -> ClaudeClient:
     s = get_settings()
-    return ClaudeClient(model=s.model, effort=s.effort)
+    # Toda chamada ao Claude é gravada na tabela llm_chamadas (Etapa 5).
+    return ClaudeClient(model=s.model, effort=s.effort, registrar=get_repo().registrar_chamada)
 
 
 def get_rag(claude: ClaudeClient = Depends(get_claude)) -> ServicoRAG:
     s = get_settings()
     return ServicoRAG(
-        repo=Repositorio(s.database_url),
+        repo=get_repo(),
         embedder=criar_embedder(s.embeddings_provider),
         claude=claude,
         top_k=s.rag_top_k,
@@ -93,3 +121,15 @@ def mensagem_para_agente(body: AgenteIn, agente=Depends(get_agente)):
         return AgenteOut(**conversar(agente, body.telefone, body.mensagem))
     except LLMError as e:
         raise HTTPException(status_code=502, detail=str(e)) from e
+
+
+@app.get("/metricas", tags=["Etapa 5"])
+def metricas(horas: int = 24, repo: Repositorio = Depends(get_repo)):
+    """Painel simples: custo, latência e erros das chamadas ao Claude, por operação."""
+    por_operacao = repo.metricas(horas)
+    return {
+        "janela_horas": horas,
+        "custo_total_usd": round(sum(m["custo_total_usd"] or 0 for m in por_operacao), 6),
+        "chamadas": sum(m["chamadas"] for m in por_operacao),
+        "por_operacao": por_operacao,
+    }

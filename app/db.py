@@ -56,11 +56,31 @@ def schema_sql(dim: int) -> str:
         criado_em   timestamptz NOT NULL DEFAULT now()
     );
 
+    -- Etapa 5: cada chamada ao Claude (para custo, latência e taxa de erro)
+    CREATE TABLE IF NOT EXISTS llm_chamadas (
+        id             bigserial PRIMARY KEY,
+        criado_em      timestamptz NOT NULL DEFAULT now(),
+        operacao       text NOT NULL,
+        modelo         text NOT NULL,
+        tokens_entrada int NOT NULL,
+        tokens_saida   int NOT NULL,
+        custo_usd      numeric(12, 6) NOT NULL,
+        latencia_ms    numeric(10, 1) NOT NULL,
+        erro           text
+    );
+
     -- HNSW: índice de vizinhos aproximados. Com milhares de linhas, evita comparar
     -- a consulta com todos os vetores. Com 20 imóveis não faz diferença, mas é o padrão real.
     CREATE INDEX IF NOT EXISTS imoveis_embedding_idx ON imoveis USING hnsw (embedding vector_cosine_ops);
     CREATE INDEX IF NOT EXISTS trechos_embedding_idx ON trechos USING hnsw (embedding vector_cosine_ops);
     """
+
+
+def schema_llm_chamadas() -> str:
+    """Só a tabela de monitoramento (para existir mesmo antes da primeira carga)."""
+    sql = schema_sql(1)
+    inicio = sql.index("CREATE TABLE IF NOT EXISTS llm_chamadas")
+    return sql[inicio : sql.index(");", inicio) + 2]
 
 
 class Repositorio:
@@ -158,3 +178,34 @@ class Repositorio:
                    RETURNING id, telefone, codigo, preferencia, status""",
                 (telefone, codigo.upper(), preferencia),
             ).fetchone()
+
+    # ---------- Etapa 5: monitoramento ----------
+
+    def registrar_chamada(self, uso) -> None:
+        with self.conexao() as conn:
+            conn.execute(schema_llm_chamadas())
+            conn.execute(
+                """INSERT INTO llm_chamadas (operacao, modelo, tokens_entrada, tokens_saida, custo_usd, latencia_ms, erro)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                (uso.operacao, uso.modelo, uso.tokens_entrada, uso.tokens_saida, uso.custo_usd, uso.latencia_ms, uso.erro),
+            )
+
+    def metricas(self, horas: int = 24) -> list[dict]:
+        """Resumo por operação: volume, custo, latência p50/p95 e taxa de erro."""
+        with self.conexao() as conn:
+            conn.execute(schema_llm_chamadas())
+            return conn.execute(
+                """SELECT operacao,
+                          count(*)                                                   AS chamadas,
+                          round(sum(custo_usd), 6)::float                            AS custo_total_usd,
+                          round(avg(custo_usd), 6)::float                            AS custo_medio_usd,
+                          round(avg(tokens_entrada))::int                            AS tokens_entrada_medio,
+                          round(avg(tokens_saida))::int                              AS tokens_saida_medio,
+                          percentile_cont(0.5)  WITHIN GROUP (ORDER BY latencia_ms)  AS latencia_p50_ms,
+                          percentile_cont(0.95) WITHIN GROUP (ORDER BY latencia_ms)  AS latencia_p95_ms,
+                          round(avg((erro IS NOT NULL)::int), 4)::float              AS taxa_erro
+                   FROM llm_chamadas
+                   WHERE criado_em > now() - make_interval(hours => %s)
+                   GROUP BY operacao ORDER BY custo_total_usd DESC""",
+                (horas,),
+            ).fetchall()

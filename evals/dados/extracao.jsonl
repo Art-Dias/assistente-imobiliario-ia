@@ -1,0 +1,16 @@
+{"mensagem": "Oi, procuro apê de 3 quartos em Indaiatuba até 800 mil", "esperado": {"intencao": "comprar", "cidade": "Indaiatuba", "quartos_min": 3, "orcamento_max_reais": 800000}}
+{"mensagem": "boa tarde! quero alugar uma casa em campinas, tenho 2 cachorros, pago no máximo 4500", "esperado": {"intencao": "alugar", "cidade": "Campinas", "orcamento_max_reais": 4500}}
+{"mensagem": "Preciso urgente de um apartamento pra alugar, vou mudar semana que vem pra Itu", "esperado": {"intencao": "alugar", "cidade": "Itu", "urgencia": "alta"}}
+{"mensagem": "Quero visitar o imóvel IMV-007 no sábado", "esperado": {"intencao": "agendar_visita"}}
+{"mensagem": "Se eu quebrar o contrato no meio, quanto pago de multa?", "esperado": {"intencao": "duvida_contrato"}}
+{"mensagem": "Vocês aceitam seguro fiança?", "esperado": {"intencao": "duvida_contrato"}}
+{"mensagem": "Bom dia, tudo bem?", "esperado": {"intencao": "outro", "cidade": null, "quartos_min": null, "orcamento_max_reais": null}}
+{"mensagem": "Tenho 1,2 milhão para investir numa casa em condomínio em Indaiatuba, 4 quartos", "esperado": {"intencao": "comprar", "cidade": "Indaiatuba", "quartos_min": 4, "orcamento_max_reais": 1200000}}
+{"mensagem": "kitnet pra alugar perto da unicamp até 1500", "esperado": {"intencao": "alugar", "cidade": "Campinas", "orcamento_max_reais": 1500}}
+{"mensagem": "To pensando em comprar um terreno daqui uns 2 anos, sem pressa", "esperado": {"intencao": "comprar", "urgencia": "baixa", "tipo_imovel": "terreno"}}
+{"mensagem": "Quero ver aquela casa do Jardim Chapadão amanhã à tarde, pode ser?", "esperado": {"intencao": "agendar_visita"}}
+{"mensagem": "Vocês tem sala comercial pra alugar no centro de Campinas?", "esperado": {"intencao": "alugar", "cidade": "Campinas", "tipo_imovel": "sala comercial"}}
+{"mensagem": "O reajuste do aluguel é por IGPM ou IPCA?", "esperado": {"intencao": "duvida_contrato"}}
+{"mensagem": "Quero comprar um apartamento de 2 dormitórios no Cambuí", "esperado": {"intencao": "comprar", "cidade": "Campinas", "bairro": "Cambuí", "quartos_min": 2}}
+{"mensagem": "minha filha vai estudar em barão geraldo, preciso alugar algo pequeno pra ela em fevereiro", "esperado": {"intencao": "alugar", "cidade": "Campinas"}}
+{"mensagem": "Vocês trabalham com imóveis em São Paulo capital?", "esperado": {"intencao": "outro"}}

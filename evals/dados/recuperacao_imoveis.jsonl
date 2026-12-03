@@ -1,0 +1,12 @@
+{"consulta": "lugar com espaço pro meu cachorro correr", "filtros": {"finalidade": "aluguel", "cidade": "Campinas"}, "esperados": ["IMV-008"]}
+{"consulta": "lote para construir minha casa", "filtros": {"finalidade": "venda"}, "esperados": ["IMV-010"]}
+{"consulta": "imóvel sem escadas para minha mãe idosa", "filtros": {}, "esperados": ["IMV-018"]}
+{"consulta": "algo barato perto da universidade para estudante", "filtros": {"finalidade": "aluguel"}, "esperados": ["IMV-005"]}
+{"consulta": "espaço para abrir um consultório", "filtros": {"finalidade": "aluguel"}, "esperados": ["IMV-009"]}
+{"consulta": "sítio com pomar e lugar para cavalos", "filtros": {}, "esperados": ["IMV-020"]}
+{"consulta": "armazém para minha transportadora com doca", "filtros": {}, "esperados": ["IMV-016"]}
+{"consulta": "primeiro imóvel, quero usar programa do governo", "filtros": {"finalidade": "venda"}, "esperados": ["IMV-013"]}
+{"consulta": "apartamento de luxo com vista para lagoa", "filtros": {"finalidade": "venda"}, "esperados": ["IMV-007"]}
+{"consulta": "casa em condomínio fechado com segurança para as crianças", "filtros": {"finalidade": "venda", "cidade": "Indaiatuba"}, "esperados": ["IMV-002"]}
+{"consulta": "apartamento novo com carregador de carro elétrico", "filtros": {}, "esperados": ["IMV-017"]}
+{"consulta": "casa no meio da natureza, silenciosa, com lareira", "filtros": {}, "esperados": ["IMV-012", "IMV-020"]}

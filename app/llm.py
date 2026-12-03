@@ -6,7 +6,7 @@ trocamos o Claude de verdade por um falso, sem gastar dinheiro nem precisar de i
 import logging
 import time
 from dataclasses import dataclass
-from typing import TypeVar
+from typing import Callable, TypeVar
 
 import anthropic
 from pydantic import BaseModel
@@ -60,6 +60,19 @@ class LLMError(Exception):
     """Erro que a API transforma em resposta HTTP amigável."""
 
 
+def traduzir_erro(e: anthropic.APIError) -> str:
+    # Do mais específico para o mais genérico.
+    if isinstance(e, anthropic.RateLimitError):
+        return "Limite de uso da API atingido, tente de novo em instantes"
+    if isinstance(e, anthropic.AuthenticationError):
+        return "Credencial da API do Claude inválida ou ausente"
+    if isinstance(e, anthropic.APIStatusError):
+        return f"Erro da API do Claude ({e.status_code})"
+    if isinstance(e, anthropic.APIConnectionError):
+        return "Sem conexão com a API do Claude"
+    return "Erro inesperado na API do Claude"
+
+
 @dataclass
 class Uso:
     modelo: str
@@ -67,6 +80,7 @@ class Uso:
     tokens_saida: int
     latencia_ms: float
     operacao: str = "analisar_mensagem"
+    erro: str | None = None
 
     @property
     def custo_usd(self) -> float:
@@ -81,16 +95,28 @@ class Uso:
             "tokens_saida": self.tokens_saida,
             "custo_usd": round(self.custo_usd, 6),
             "latencia_ms": round(self.latencia_ms, 1),
+            "erro": self.erro,
         }
 
 
 class ClaudeClient:
-    def __init__(self, model: str, effort: str = "low", client: anthropic.Anthropic | None = None):
+    def __init__(self, model: str, effort: str = "low", client: anthropic.Anthropic | None = None,
+                 registrar: Callable[[Uso], None] | None = None):
         # Sem argumentos, o SDK lê a credencial do ambiente (ANTHROPIC_API_KEY).
         # max_retries refaz sozinho erros temporários (429, 5xx, rede).
         self.client = client or anthropic.Anthropic(max_retries=3)
         self.model = model
         self.effort = effort
+        # Etapa 5: função chamada a cada requisição (ex.: grava no banco para o painel de métricas).
+        self.registrar = registrar
+
+    def _registrar(self, uso: Uso) -> None:
+        log.info("claude_call %s", uso.to_dict())
+        if self.registrar:
+            try:
+                self.registrar(uso)
+            except Exception:  # monitoramento nunca pode derrubar o atendimento
+                log.exception("falha ao registrar uso")
 
     def _parse(self, operacao: str, system: str, conteudo: str, formato: type[T]) -> tuple[T, Uso]:
         """Uma chamada ao Claude que devolve um objeto Pydantic já validado.
@@ -113,14 +139,10 @@ class ClaudeClient:
                 betas=["server-side-fallback-2026-07-01"],
                 fallbacks="default",
             )
-        except anthropic.RateLimitError as e:
-            raise LLMError("Limite de uso da API atingido, tente de novo em instantes") from e
-        except anthropic.AuthenticationError as e:
-            raise LLMError("Credencial da API do Claude inválida ou ausente") from e
-        except anthropic.APIStatusError as e:
-            raise LLMError(f"Erro da API do Claude ({e.status_code})") from e
-        except anthropic.APIConnectionError as e:
-            raise LLMError("Sem conexão com a API do Claude") from e
+        except anthropic.APIError as e:
+            erro = traduzir_erro(e)
+            self._registrar(Uso(self.model, 0, 0, (time.perf_counter() - inicio) * 1000, operacao, erro=erro))
+            raise LLMError(erro) from e
 
         uso = Uso(
             modelo=resposta.model,
@@ -129,12 +151,13 @@ class ClaudeClient:
             latencia_ms=(time.perf_counter() - inicio) * 1000,
             operacao=operacao,
         )
-        log.info("claude_call %s", uso.to_dict())
-
         if resposta.stop_reason == "refusal":
-            raise LLMError("O modelo recusou a mensagem")
-        if resposta.parsed_output is None:
-            raise LLMError(f"Resposta sem saída estruturada (stop_reason={resposta.stop_reason})")
+            uso.erro = "O modelo recusou a mensagem"
+        elif resposta.parsed_output is None:
+            uso.erro = f"Resposta sem saída estruturada (stop_reason={resposta.stop_reason})"
+        self._registrar(uso)
+        if uso.erro:
+            raise LLMError(uso.erro)
         return resposta.parsed_output, uso
 
     def analisar_mensagem(self, mensagem: str, contexto: str | None = None) -> tuple[LeadAnalysis, Uso]:

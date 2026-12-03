@@ -13,7 +13,9 @@ COPY app ./app
 COPY data ./data
 COPY evals ./evals
 COPY scripts ./scripts
-RUN chown -R app:app /app
+# A pasta de cache precisa existir na imagem já com dono "app". Se não existir, o volume
+# do docker-compose é criado com dono root e o modelo de embedding não consegue baixar.
+RUN mkdir -p /home/app/.cache/fastembed && chown -R app:app /app /home/app/.cache
 USER app
 
 ENV PYTHONUNBUFFERED=1 \

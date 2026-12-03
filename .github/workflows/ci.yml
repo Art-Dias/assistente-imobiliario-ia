@@ -1,0 +1,48 @@
+# Roda a cada push e pull request: testes, portão de qualidade da busca e build da imagem Docker.
+# Não usa a API do Claude (os testes usam um Claude falso), então não precisa de segredo nem gasta dinheiro.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: imob
+          POSTGRES_PASSWORD: imob
+          POSTGRES_DB: imob
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U imob"
+          --health-interval 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://imob:imob@localhost:5432/imob
+      TEST_DATABASE_URL: postgresql://imob:imob@localhost:5432/imob
+      EMBEDDINGS_PROVIDER: hash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Testes
+        run: pytest -v
+      - name: Eval de recuperação (portão de qualidade, sem custo)
+        run: |
+          python -m app.ingest
+          python -m evals.rodar recuperacao --minimo 0.85
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build da imagem
+        run: docker build -t assistente-imobiliario .

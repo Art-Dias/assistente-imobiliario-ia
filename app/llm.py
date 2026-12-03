@@ -143,6 +143,11 @@ class ClaudeClient:
             erro = traduzir_erro(e)
             self._registrar(Uso(self.model, 0, 0, (time.perf_counter() - inicio) * 1000, operacao, erro=erro))
             raise LLMError(erro) from e
+        except TypeError as e:
+            # O SDK levanta TypeError quando não há credencial nenhuma configurada.
+            if "authentication" not in str(e):
+                raise
+            raise LLMError("Credencial da API do Claude não configurada (defina ANTHROPIC_API_KEY)") from e
 
         uso = Uso(
             modelo=resposta.model,

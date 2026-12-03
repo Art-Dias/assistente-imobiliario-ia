@@ -1,3 +1,6 @@
+# Sobe tudo com:  docker compose up --build
+#   API:         http://localhost:8000/docs
+#   MCP (HTTP):  http://localhost:8001/mcp
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -14,5 +17,38 @@ services:
       interval: 3s
       retries: 20
 
+  api:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://imob:imob@db:5432/imob
+      EMBEDDINGS_PROVIDER: ${EMBEDDINGS_PROVIDER:-local}
+    ports:
+      - "8000:8000"
+    volumes:
+      - modelos:/home/app/.cache   # o modelo de embedding baixa uma vez só
+    depends_on:
+      db:
+        condition: service_healthy
+
+  mcp:
+    build: .
+    command: ["python", "-m", "app.mcp_server", "--http", "--port", "8001"]
+    environment:
+      DATABASE_URL: postgresql://imob:imob@db:5432/imob
+      EMBEDDINGS_PROVIDER: ${EMBEDDINGS_PROVIDER:-local}
+    ports:
+      - "8001:8001"
+    volumes:
+      - modelos:/home/app/.cache
+    healthcheck:
+      disable: true
+    depends_on:
+      api:
+        condition: service_healthy   # a API faz a carga inicial do banco
+
 volumes:
   pgdata:
+  modelos:

@@ -60,8 +60,23 @@ def carregar(repo: Repositorio, embedder: Embedder) -> dict:
     return {"imoveis": len(imoveis), "trechos": len(trechos), "embedder": embedder.nome, "dim": embedder.dim}
 
 
+def banco_ja_carregado(repo: Repositorio) -> bool:
+    with repo.conexao() as conn:
+        existe = conn.execute("SELECT to_regclass('imoveis') IS NOT NULL AS ok").fetchone()["ok"]
+        return existe and conn.execute("SELECT count(*) AS n FROM imoveis").fetchone()["n"] > 0
+
+
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--se-vazio", action="store_true",
+                        help="só carrega se o banco estiver vazio (usado ao subir o container)")
+    args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
     s = get_settings()
-    resultado = carregar(Repositorio(s.database_url), criar_embedder(s.embeddings_provider))
-    print(f"Carga concluída: {resultado}")
+    repo = Repositorio(s.database_url)
+    if args.se_vazio and banco_ja_carregado(repo):
+        print("Banco já carregado, nada a fazer.")
+    else:
+        print(f"Carga concluída: {carregar(repo, criar_embedder(s.embeddings_provider))}")

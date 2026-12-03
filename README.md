@@ -34,20 +34,25 @@ assistente > Pedido registrado! Um corretor confirma o horário com você.
 
 ## Arquitetura
 
-```mermaid
-flowchart LR
-    W[Mensagem do cliente] --> API[FastAPI]
-    API --> G{{Agente LangGraph}}
-    G -->|entender| C1[Claude: saída estruturada]
-    G -->|buscar imóveis| PG[(Postgres + pgvector)]
-    G -->|dúvida| RAG[RAG: trechos + Claude]
-    RAG --> PG
-    G -->|visita| PG
-    G -->|escrever| C2[Claude: resposta]
-    MCP[Servidor MCP] --> PG
-    CD[Claude Desktop / Code / outro agente] --> MCP
-    API -.cada chamada.-> M[(llm_chamadas → /metricas)]
-```
+![Arquitetura](docs/img/arquitetura.png)
+
+## Capturas
+
+**API documentada automaticamente (Swagger, em `/docs`)**
+
+![Swagger](docs/img/swagger.png)
+
+**Busca híbrida: filtros exatos no SQL + significado no pgvector**
+
+![Busca semântica](docs/img/busca-semantica.png)
+
+**Evals medindo a qualidade da busca**
+
+![Evals](docs/img/evals-recuperacao.png)
+
+**40 testes automatizados (Claude falso, banco real)**
+
+![Testes](docs/img/testes.png)
 
 ## Etapas
 
@@ -76,6 +81,8 @@ make api                      # ou a API em http://localhost:8000/docs
 ```
 
 Tudo em containers: `docker compose up --build`.
+
+**Windows?** Veja o [guia para Windows](docs/windows.md) (Docker Desktop).
 
 ### Rotas
 

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="660" viewBox="0 0 1200 660" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <style>
+      .caixa{fill:#fff;stroke:#cbd5e1;stroke-width:1.5}
+      .t{font-size:17px;font-weight:600;fill:#0f172a}
+      .s{font-size:13px;fill:#475569}
+      .no{fill:#eef2ff;stroke:#818cf8;stroke-width:1.5}
+      .not{font-size:14px;font-weight:600;fill:#3730a3}
+      .l{stroke:#475569;stroke-width:1.8;fill:none;marker-end:url(#seta)}
+      .tr{stroke:#94a3b8;stroke-width:1.5;fill:none;stroke-dasharray:5 4;marker-end:url(#seta)}
+      .rot{font-size:12px;fill:#334155}
+    </style>
+  </defs>
+  <rect width="1200" height="660" fill="#f8fafc"/>
+  <text x="40" y="48" font-size="26" font-weight="700" fill="#0f172a">Assistente de IA para Imobiliária</text>
+  <text x="40" y="74" class="s">Claude · RAG com pgvector · agente LangGraph · MCP · evals · Docker  (dados fictícios)</text>
+
+  <!-- cliente -->
+  <rect x="40" y="250" width="160" height="90" rx="14" class="caixa"/>
+  <text x="120" y="288" text-anchor="middle" class="t">Cliente</text>
+  <text x="120" y="310" text-anchor="middle" class="s">mensagem de WhatsApp</text>
+  <path d="M200 295 L262 295" class="l"/>
+
+  <!-- api + agente -->
+  <rect x="270" y="110" width="500" height="430" rx="16" class="caixa"/>
+  <text x="290" y="140" class="t">FastAPI  ·  /agente/mensagem</text>
+  <text x="290" y="160" class="s">agente em LangGraph, com memória por telefone</text>
+
+  <rect x="295" y="270" width="120" height="50" rx="10" class="no"/>
+  <text x="355" y="300" text-anchor="middle" class="not">analisar</text>
+
+  <rect x="480" y="185" width="150" height="44" rx="10" class="no"/>
+  <text x="555" y="212" text-anchor="middle" class="not">buscar_imoveis</text>
+  <rect x="480" y="250" width="150" height="44" rx="10" class="no"/>
+  <text x="555" y="277" text-anchor="middle" class="not">agendar_visita</text>
+  <rect x="480" y="315" width="150" height="44" rx="10" class="no"/>
+  <text x="555" y="342" text-anchor="middle" class="not">responder_duvida</text>
+  <rect x="480" y="420" width="150" height="44" rx="10" class="no"/>
+  <text x="555" y="447" text-anchor="middle" class="not">redigir_resposta</text>
+
+  <path d="M415 285 L478 210" class="l"/>
+  <path d="M415 295 L478 272" class="l"/>
+  <path d="M415 305 L478 335" class="l"/>
+  <path d="M415 315 L478 438" class="l"/>
+  <path d="M630 207 C 700 207, 700 430, 632 440" class="l"/>
+  <path d="M630 272 C 680 272, 680 430, 632 444" class="l"/>
+  <text x="300" y="500" class="s">o Claude entende e escreve;</text>
+  <text x="300" y="518" class="s">o código decide o caminho</text>
+
+  <!-- claude -->
+  <rect x="830" y="110" width="330" height="120" rx="14" class="caixa"/>
+  <text x="850" y="142" class="t">Claude API</text>
+  <text x="850" y="166" class="s">saída estruturada (Pydantic)</text>
+  <text x="850" y="186" class="s">analisar · responder com RAG · redigir</text>
+  <text x="850" y="206" class="s">custo e latência de cada chamada</text>
+  <path d="M770 170 L828 170" class="l"/>
+
+  <!-- postgres -->
+  <rect x="830" y="270" width="330" height="150" rx="14" class="caixa"/>
+  <text x="850" y="302" class="t">PostgreSQL + pgvector</text>
+  <text x="850" y="326" class="s">imoveis  ·  trechos de documentos (vetores)</text>
+  <text x="850" y="346" class="s">visitas  ·  llm_chamadas → /metricas</text>
+  <text x="850" y="372" class="s">busca híbrida: filtro no WHERE +</text>
+  <text x="850" y="392" class="s">significado no ORDER BY (distância de cosseno)</text>
+  <path d="M770 330 L828 330" class="l"/>
+
+  <!-- mcp -->
+  <rect x="830" y="460" width="330" height="80" rx="14" class="caixa"/>
+  <text x="850" y="492" class="t">Servidor MCP</text>
+  <text x="850" y="516" class="s">buscar_imoveis · consultar_politicas · ...</text>
+  <path d="M995 460 L995 422" class="l"/>
+  <rect x="830" y="580" width="330" height="50" rx="14" class="caixa"/>
+  <text x="995" y="611" text-anchor="middle" class="s">Claude Desktop / Claude Code / outro agente</text>
+  <path d="M995 580 L995 542" class="l"/>
+
+  <!-- evals/ci -->
+  <rect x="40" y="580" width="730" height="50" rx="14" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5"/>
+  <text x="60" y="611" font-size="14" fill="#065f46"><tspan font-weight="700">Qualidade:</tspan> 40 testes · evals (hit@3, MRR, acurácia, LLM-as-judge) · CI no GitHub Actions · Docker</text>
+</svg>

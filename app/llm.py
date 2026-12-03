@@ -11,7 +11,7 @@ from typing import TypeVar
 import anthropic
 from pydantic import BaseModel
 
-from .schemas import LeadAnalysis, RespostaRAG, Trecho
+from .schemas import LeadAnalysis, RespostaCliente, RespostaRAG, Trecho
 
 log = logging.getLogger(__name__)
 
@@ -38,6 +38,16 @@ Responda a pergunta do cliente usando APENAS os trechos de documentos fornecidos
 - Não use conhecimento externo sobre leis ou valores. Se não está nos trechos, você não sabe.
 - Responda em português, em tom cordial e curto (é uma mensagem de WhatsApp).
 - Em fontes, liste os nomes dos arquivos dos trechos que você usou."""
+
+
+SYSTEM_REDIGIR = """Você é o assistente de WhatsApp da Imobiliária Horizonte (empresa fictícia).
+Escreva a próxima mensagem para o cliente com base no contexto que o sistema levantou.
+- Use só os imóveis e dados do contexto. Nunca invente imóvel, preço, endereço ou horário.
+- Ao sugerir imóveis, cite o código (ex.: IMV-001), o preço e um diferencial de cada um.
+- Se não houver imóveis que atendam, diga isso e peça para o cliente flexibilizar algum critério.
+- Se faltar informação importante (cidade, compra ou aluguel, orçamento), faça UMA pergunta.
+- Tom cordial, frases curtas, no máximo 6 linhas. Sem markdown pesado.
+- precisa_humano=true se o cliente pedir para falar com uma pessoa, reclamar ou negociar valores."""
 
 
 def formatar_trechos(trechos: list[Trecho]) -> str:
@@ -127,11 +137,19 @@ class ClaudeClient:
             raise LLMError(f"Resposta sem saída estruturada (stop_reason={resposta.stop_reason})")
         return resposta.parsed_output, uso
 
-    def analisar_mensagem(self, mensagem: str) -> tuple[LeadAnalysis, Uso]:
-        return self._parse("analisar_mensagem", SYSTEM_ANALISE, mensagem, LeadAnalysis)
+    def analisar_mensagem(self, mensagem: str, contexto: str | None = None) -> tuple[LeadAnalysis, Uso]:
+        # contexto (Etapa 3): o que já sabemos do cliente em mensagens anteriores.
+        # Assim "e com 3 quartos?" é entendido como continuação da busca anterior.
+        conteudo = mensagem if not contexto else (
+            f"<o_que_ja_sabemos_do_cliente>\n{contexto}\n</o_que_ja_sabemos_do_cliente>\n\nNova mensagem: {mensagem}"
+        )
+        return self._parse("analisar_mensagem", SYSTEM_ANALISE, conteudo, LeadAnalysis)
 
     def responder_com_trechos(self, pergunta: str, trechos: list[Trecho]) -> tuple[RespostaRAG, Uso]:
         # Os trechos vão no conteúdo do usuário, marcados com tags. Assim o modelo
         # distingue claramente o que é documento e o que é a pergunta.
         conteudo = f"<documentos>\n{formatar_trechos(trechos)}\n</documentos>\n\nPergunta do cliente: {pergunta}"
         return self._parse("responder_rag", SYSTEM_RAG, conteudo, RespostaRAG)
+
+    def redigir_resposta(self, contexto: str) -> tuple[RespostaCliente, Uso]:
+        return self._parse("redigir_resposta", SYSTEM_REDIGIR, contexto, RespostaCliente)

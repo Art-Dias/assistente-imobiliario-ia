@@ -106,3 +106,26 @@ class PerguntaOut(BaseModel):
     resposta: RespostaRAG
     trechos: list[Trecho]
     uso: dict | None
+
+
+# ---------- Etapa 3: agente ----------
+
+class RespostaCliente(BaseModel):
+    mensagem: str = Field(description="Texto que será enviado ao cliente no WhatsApp")
+    precisa_humano: bool = Field(description="true se um corretor deve assumir a conversa")
+
+
+class AgenteIn(BaseModel):
+    telefone: str = Field(min_length=8, max_length=20, examples=["5519999990001"],
+                          description="Identifica a conversa: o agente lembra do histórico deste número")
+    mensagem: str = Field(min_length=1, max_length=4000)
+
+
+class AgenteOut(BaseModel):
+    resposta: str
+    rota: str
+    precisa_humano: bool
+    imoveis: list[Imovel] = []
+    fontes: list[str] = []
+    visita: dict | None = None
+    custo_usd: float

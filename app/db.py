@@ -46,6 +46,16 @@ def schema_sql(dim: int) -> str:
         embedding vector({dim}) NOT NULL
     );
 
+    -- Etapa 3: pedidos de visita registrados pelo agente
+    CREATE TABLE IF NOT EXISTS visitas (
+        id          serial PRIMARY KEY,
+        telefone    text NOT NULL,
+        codigo      text NOT NULL REFERENCES imoveis(codigo),
+        preferencia text NOT NULL,
+        status      text NOT NULL DEFAULT 'solicitada',
+        criado_em   timestamptz NOT NULL DEFAULT now()
+    );
+
     -- HNSW: índice de vizinhos aproximados. Com milhares de linhas, evita comparar
     -- a consulta com todos os vetores. Com 20 imóveis não faz diferença, mas é o padrão real.
     CREATE INDEX IF NOT EXISTS imoveis_embedding_idx ON imoveis USING hnsw (embedding vector_cosine_ops);
@@ -68,7 +78,7 @@ class Repositorio:
 
     def recriar_schema(self, dim: int) -> None:
         with self.conexao() as conn:
-            conn.execute("DROP TABLE IF EXISTS imoveis, trechos CASCADE")
+            conn.execute("DROP TABLE IF EXISTS visitas, imoveis, trechos CASCADE")
             conn.execute(schema_sql(dim))
 
     def inserir_imoveis(self, imoveis: list[dict], vetores: list[list[float]]) -> None:
@@ -140,3 +150,11 @@ class Repositorio:
                 {"v": np.array(vetor), "limite": limite},
             ).fetchall()
         return [Trecho(**linha) for linha in linhas]
+
+    def registrar_visita(self, telefone: str, codigo: str, preferencia: str) -> dict:
+        with self.conexao() as conn:
+            return conn.execute(
+                """INSERT INTO visitas (telefone, codigo, preferencia) VALUES (%s, %s, %s)
+                   RETURNING id, telefone, codigo, preferencia, status""",
+                (telefone, codigo.upper(), preferencia),
+            ).fetchone()

@@ -1,20 +1,22 @@
 """API. Rode com:  uvicorn app.main:app --reload   e abra http://localhost:8000/docs"""
 import logging
+from functools import lru_cache
 
 from fastapi import Depends, FastAPI, HTTPException
 
+from .agente import conversar, criar_agente
 from .config import get_settings
 from .db import Repositorio
 from .embeddings import criar_embedder
 from .llm import ClaudeClient, LLMError
 from .rag import ServicoRAG
-from .schemas import AnaliseOut, BuscaImoveisIn, Imovel, MensagemIn, PerguntaIn, PerguntaOut
+from .schemas import AgenteIn, AgenteOut, AnaliseOut, BuscaImoveisIn, Imovel, MensagemIn, PerguntaIn, PerguntaOut
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
 app = FastAPI(
     title="Assistente de IA para Imobiliária",
-    version="0.2.0",
+    version="0.3.0",
     description="Projeto de portfólio com dados fictícios: Claude, RAG com pgvector, agente LangGraph e MCP.",
 )
 
@@ -34,6 +36,14 @@ def get_rag(claude: ClaudeClient = Depends(get_claude)) -> ServicoRAG:
         claude=claude,
         top_k=s.rag_top_k,
     )
+
+
+@lru_cache
+def get_agente():
+    # Um agente só para a aplicação inteira: é ele que guarda a memória das conversas.
+    claude = get_claude()
+    rag = get_rag(claude)
+    return criar_agente(claude, rag, rag.repo)
 
 
 # ---------- rotas ----------
@@ -74,3 +84,12 @@ def perguntar(body: PerguntaIn, rag: ServicoRAG = Depends(get_rag)):
     except LLMError as e:
         raise HTTPException(status_code=502, detail=str(e)) from e
     return PerguntaOut(resposta=resposta, trechos=trechos, uso=uso.to_dict() if uso else None)
+
+
+@app.post("/agente/mensagem", response_model=AgenteOut, tags=["Etapa 3"])
+def mensagem_para_agente(body: AgenteIn, agente=Depends(get_agente)):
+    """Simula uma mensagem de WhatsApp chegando. O agente lembra da conversa por telefone."""
+    try:
+        return AgenteOut(**conversar(agente, body.telefone, body.mensagem))
+    except LLMError as e:
+        raise HTTPException(status_code=502, detail=str(e)) from e

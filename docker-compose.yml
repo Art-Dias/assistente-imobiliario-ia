@@ -1,0 +1,18 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: imob
+      POSTGRES_PASSWORD: imob
+      POSTGRES_DB: imob
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U imob"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  pgdata:

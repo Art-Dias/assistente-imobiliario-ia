@@ -11,7 +11,7 @@ from typing import TypeVar
 import anthropic
 from pydantic import BaseModel
 
-from .schemas import LeadAnalysis
+from .schemas import LeadAnalysis, RespostaRAG, Trecho
 
 log = logging.getLogger(__name__)
 
@@ -30,6 +30,20 @@ Extraia a intenção e os dados do imóvel desejado.
 - Converta valores como "800 mil" para 800000 e "3 mil por mês" para 3000.
 - urgencia alta = cliente fala em prazo curto ("essa semana", "urgente", "mudança no mês que vem").
 - Se o cliente quer visitar um imóvel específico, a intenção é agendar_visita."""
+
+
+SYSTEM_RAG = """Você é o assistente de atendimento da Imobiliária Horizonte (empresa fictícia).
+Responda a pergunta do cliente usando APENAS os trechos de documentos fornecidos.
+- Se os trechos não trazem a resposta, marque encontrou_resposta=false e diga que vai encaminhar a um corretor.
+- Não use conhecimento externo sobre leis ou valores. Se não está nos trechos, você não sabe.
+- Responda em português, em tom cordial e curto (é uma mensagem de WhatsApp).
+- Em fontes, liste os nomes dos arquivos dos trechos que você usou."""
+
+
+def formatar_trechos(trechos: list[Trecho]) -> str:
+    return "\n\n".join(
+        f'<trecho fonte="{t.fonte}" secao="{t.secao}">\n{t.conteudo}\n</trecho>' for t in trechos
+    )
 
 
 class LLMError(Exception):
@@ -115,3 +129,9 @@ class ClaudeClient:
 
     def analisar_mensagem(self, mensagem: str) -> tuple[LeadAnalysis, Uso]:
         return self._parse("analisar_mensagem", SYSTEM_ANALISE, mensagem, LeadAnalysis)
+
+    def responder_com_trechos(self, pergunta: str, trechos: list[Trecho]) -> tuple[RespostaRAG, Uso]:
+        # Os trechos vão no conteúdo do usuário, marcados com tags. Assim o modelo
+        # distingue claramente o que é documento e o que é a pergunta.
+        conteudo = f"<documentos>\n{formatar_trechos(trechos)}\n</documentos>\n\nPergunta do cliente: {pergunta}"
+        return self._parse("responder_rag", SYSTEM_RAG, conteudo, RespostaRAG)

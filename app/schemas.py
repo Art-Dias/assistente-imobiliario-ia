@@ -38,3 +38,71 @@ class MensagemIn(BaseModel):
 class AnaliseOut(BaseModel):
     analise: LeadAnalysis
     uso: dict
+
+
+# ---------- Etapa 2: RAG ----------
+
+class Finalidade(str, Enum):
+    venda = "venda"
+    aluguel = "aluguel"
+
+
+class FiltrosImovel(BaseModel):
+    """Filtros exatos aplicados no SQL antes da busca por significado."""
+
+    finalidade: Finalidade | None = None
+    tipo: str | None = None
+    cidade: str | None = None
+    quartos_min: int | None = Field(None, ge=0)
+    preco_max: float | None = Field(None, gt=0)
+    aceita_pet: bool | None = None
+
+
+class BuscaImoveisIn(BaseModel):
+    consulta: str = Field(min_length=3, max_length=500, examples=["casa com quintal para cachorro"])
+    filtros: FiltrosImovel = FiltrosImovel()
+    limite: int = Field(5, ge=1, le=20)
+
+
+class Imovel(BaseModel):
+    codigo: str
+    titulo: str
+    tipo: str
+    finalidade: Finalidade
+    cidade: str
+    bairro: str
+    quartos: int
+    vagas: int
+    area_m2: float
+    preco: float
+    condominio: float
+    aceita_pet: bool
+    descricao: str
+    similaridade: float | None = Field(None, description="1 = idêntico em significado, 0 = sem relação")
+
+
+class Trecho(BaseModel):
+    """Um pedaço de documento recuperado do banco vetorial."""
+
+    fonte: str
+    secao: str
+    conteudo: str
+    similaridade: float
+
+
+class RespostaRAG(BaseModel):
+    """Formato que o Claude é obrigado a seguir ao responder com base nos documentos."""
+
+    encontrou_resposta: bool = Field(description="false se os trechos não trazem a resposta")
+    resposta: str = Field(description="Resposta curta e cordial, em português, para mandar no WhatsApp")
+    fontes: list[str] = Field(description="Nomes dos arquivos dos trechos usados na resposta")
+
+
+class PerguntaIn(BaseModel):
+    pergunta: str = Field(min_length=3, max_length=1000, examples=["Quais documentos preciso para alugar?"])
+
+
+class PerguntaOut(BaseModel):
+    resposta: RespostaRAG
+    trechos: list[Trecho]
+    uso: dict | None
